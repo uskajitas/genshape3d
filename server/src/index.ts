@@ -2618,6 +2618,18 @@ app.post('/api/jobs/:id/materialize',
       }
       const { url: resultUrl } = await uploadToR2(bytes, `${kind}.glb`, 'model/gltf-binary');
 
+      // replace=1 (additive): SAVE the changes into this same rigged version instead of adding one.
+      // Only a version this endpoint made (rigged/materials) may be replaced; an original never is.
+      if (String(req.query.replace || '') === '1' && ((source as any).model === kind)) {
+        const nm = String(req.query.name || '').trim().slice(0, 120);
+        const { rows } = await dbQuery(
+          `UPDATE genshape3d_jobs SET "resultUrl" = $2, "updatedAt" = NOW(), name = COALESCE(NULLIF($3, ''), name)
+             WHERE id = $1 RETURNING *`,
+          [source.id, resultUrl, nm],
+        );
+        return res.json({ job: rows[0], replaced: true });
+      }
+
       const rootJobId = (source as any).rootJobId || source.id;
       const { rows: verRows } = await dbQuery(
         `SELECT COALESCE(MAX(version), 1) + 1 AS next FROM genshape3d_jobs WHERE "rootJobId" = $1`,
