@@ -322,6 +322,10 @@ export async function initDb(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS idx_groups_user ON genshape3d_asset_groups ("userEmail", "createdAt" DESC) WHERE deleted = false`,
     // Each job optionally belongs to one asset group. Null = ungrouped.
     `ALTER TABLE genshape3d_jobs ADD COLUMN IF NOT EXISTS "groupId" UUID`,
+    // A version belongs to the workspace of its original. Versions made before 2026-12-17 were saved
+    // without one (source ''); one moved on purpose to Personal says 'personal' and is left alone.
+    `UPDATE genshape3d_jobs v SET source = r.source FROM genshape3d_jobs r
+      WHERE r.id = v."rootJobId" AND v.id <> r.id AND v.source = '' AND r.source <> ''`,
     `CREATE INDEX IF NOT EXISTS idx_jobs_group ON genshape3d_jobs ("groupId") WHERE "groupId" IS NOT NULL AND deleted = false`,
 
     // ── Benchmark system ────────────────────────────────────────────────────
