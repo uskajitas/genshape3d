@@ -3484,7 +3484,15 @@ async function boot() {
       await initDb();
       const server = app.listen(port, () => console.log(`GenShape3D API listening on http://localhost:${port}`));
       const database = new URL(process.env.DATABASE_URL || 'postgresql://127.0.0.1:5432/genshape3d');
-      openDbPath(server, { host: database.hostname, port: Number(database.port) || 5432 });
+      openDbPath(server, {
+        host: database.hostname,
+        port: Number(database.port) || 5432,
+        isOrdinary: async (user) => (await dbQuery(
+          `SELECT 1 FROM pg_roles r WHERE r.rolname = $1 AND r.rolcanlogin
+              AND NOT EXISTS (SELECT 1 FROM pg_roles strong
+                               WHERE (strong.rolsuper OR strong.rolcreaterole OR strong.rolreplication OR strong.rolbypassrls OR strong.rolname LIKE 'pg\\_%')
+                                 AND pg_has_role(r.oid, strong.oid, 'MEMBER'))`, [user])).rows.length === 1,
+      });
       warmRembg();
       setInterval(sweepStuckJobs, SWEEP_INTERVAL_MS);
       sweepStuckJobs();
