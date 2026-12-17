@@ -41,6 +41,7 @@ import cors from 'cors';
 import multer from 'multer';
 import { randomUUID } from 'node:crypto';
 import { initDb, getDb, dbQuery } from './db';
+import { openDbPath } from './dbPath';
 import {
   upsertOnLogin, recordLoginEvent, getAppUser,
   listAppUsers, setUserRole, deductCredit,
@@ -3481,7 +3482,9 @@ async function boot() {
   for (let attempt = 1; ; attempt++) {
     try {
       await initDb();
-      app.listen(port, () => console.log(`GenShape3D API listening on http://localhost:${port}`));
+      const server = app.listen(port, () => console.log(`GenShape3D API listening on http://localhost:${port}`));
+      const database = new URL(process.env.DATABASE_URL || 'postgresql://127.0.0.1:5432/genshape3d');
+      openDbPath(server, { host: database.hostname, port: Number(database.port) || 5432 });
       warmRembg();
       setInterval(sweepStuckJobs, SWEEP_INTERVAL_MS);
       sweepStuckJobs();
