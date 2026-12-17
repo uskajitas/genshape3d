@@ -2642,9 +2642,11 @@ app.post('/api/jobs/:id/materialize',
            (id, "userEmail", "imageUrl", name, prompt, style, status, "resultUrl",
             "createdAt", "updatedAt", "startedAt", "completedAt",
             model, "assignedWorkerId", "doTexture", "progressPct", "progressPhase",
-            "rootJobId", version, "versionLabel", "thumbUrl")
+            "rootJobId", version, "versionLabel", "thumbUrl", source, tags)
          VALUES ($1,$2,$3,$4,$5,'Realistic','done',$6, NOW(),NOW(),NOW(),NOW(),
-                 $10,'', false, 100,'done', $7,$8,$10,$9)
+                 $10,'', false, 100,'done', $7,$8,$10,$9,
+                 -- a version stays in the workspace of what it was made from
+                 (SELECT source FROM genshape3d_jobs WHERE id = $11), (SELECT tags FROM genshape3d_jobs WHERE id = $11))
          RETURNING *`,
         [
           newId, email, (source as any).imageUrl || '',
@@ -2652,7 +2654,7 @@ app.post('/api/jobs/:id/materialize',
           // name as it will appear in BSI); falls back to the source's name
           String(req.query.name || '').trim().slice(0, 120) || source.name || 'Model',
           (source as any).prompt || '', resultUrl, rootJobId, nextVersion,
-          (source as any).thumbUrl || '', kind,
+          (source as any).thumbUrl || '', kind, source.id,
         ],
       );
       res.json({ job: rows[0] });
