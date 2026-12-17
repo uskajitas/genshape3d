@@ -3490,7 +3490,7 @@ async function boot() {
         isOrdinary: async (user) => (await dbQuery(
           `SELECT 1 FROM pg_roles r WHERE r.rolname = $1 AND r.rolcanlogin
               AND NOT EXISTS (SELECT 1 FROM pg_roles strong
-                               WHERE (strong.rolsuper OR strong.rolcreaterole OR strong.rolreplication OR strong.rolbypassrls OR strong.rolname LIKE 'pg\\_%')
+                               WHERE (strong.rolsuper OR strong.rolcreaterole OR strong.rolreplication OR strong.rolbypassrls OR (strong.rolname LIKE 'pg\\_%' AND strong.rolname <> 'pg_database_owner'))
                                  AND pg_has_role(r.oid, strong.oid, 'MEMBER'))`, [user])).rows.length === 1,
       });
       warmRembg();
